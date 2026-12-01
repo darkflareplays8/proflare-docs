@@ -14,22 +14,9 @@ export default defineConfig({
         {
           label: "npm",
           items: [
-            {
-              label: "sigv4-lite",
-              items: [
-                { label: "Overview", link: "/npm/sigv4-lite/" },
-                { label: "API", link: "/npm/sigv4-lite/api/" },
-                { label: "Examples", link: "/npm/sigv4-lite/examples/" },
-              ],
-            },
-            {
-              label: "ascii-stream",
-              items: [
-                { label: "Overview", link: "/npm/ascii-stream/" },
-                { label: "CLI Reference", link: "/npm/ascii-stream/cli/" },
-                { label: "Examples", link: "/npm/ascii-stream/examples/" },
-              ],
-            },
+            { label: "pages-direct-upload", items: [{ autogenerate: { directory: "npm/pages-direct-upload" } }] },
+            { label: "sigv4-lite", items: [{ autogenerate: { directory: "npm/sigv4-lite" } }] },
+            { label: "ascii-stream", items: [{ autogenerate: { directory: "npm/ascii-stream" } }] },
           ],
         },
       ],

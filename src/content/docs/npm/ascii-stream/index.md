@@ -1,6 +1,9 @@
 ---
 title: ascii-stream
 description: Play any video in the terminal as ASCII art, streamed frame by frame.
+sidebar:
+  order: 1
+  label: Overview
 ---
 
 Play any video or GIF in your terminal as ASCII art, streamed frame by frame.
