@@ -48,6 +48,7 @@ const result = await deployFiles(files, {
 | `retries` | number | `5` | no |
 | `retryDelayMs` | number | `1000` | no |
 | `skipCaching` | boolean | `false` | no |
+| `skipIfInFlight` | boolean | `false` | no |
 | `signal` | AbortSignal | — | no |
 | `fetch` | function | global `fetch` | no |
 | `baseUrl` | string | `https://api.cloudflare.com/client/v4` | no |
@@ -66,6 +67,8 @@ const result = await deployFiles(files, {
 **`retries`**: how many times a failed request is retried. Retries use exponential backoff starting at `retryDelayMs` and capped at 16 seconds. Network errors, `408`, `429`, and `5xx` responses are retried, and so is an expired upload token, after the token is refreshed. Creating the deployment is retried at most 3 times and only for Cloudflare error `8000000`, so a failed request cannot create a duplicate deployment.
 
 **`skipCaching`**: skips the check for assets Cloudflare already has and uploads everything.
+
+**`skipIfInFlight`**: before doing any work, checks the project's latest deployment with `GET .../deployments?per_page=1`. If it hasn't reached a terminal stage yet (nothing `failure` or `canceled`, and not every stage `success`), `deployFiles` throws [`DeploymentInFlightError`](#deploymentinflighterror) instead of starting a new deployment. This check uses your API token directly, not the upload token, so it costs one extra request and no JWT fetch when it skips. It's a look-then-act check against Cloudflare's deployment list, not an atomic lock, so a race is still possible between two runs starting within the same instant — see [Scheduled deploys without overlap](/npm/pages-direct-upload/examples/#scheduled-deploys-without-overlap) for the full pattern, including a hash-based way to skip deploys with no changed files at all.
 
 **`signal`**: an `AbortSignal` to cancel the deployment.
 
@@ -120,6 +123,28 @@ try {
 
 Invalid options and invalid files throw a plain `TypeError` or `Error` before any request is made.
 
+## `DeploymentInFlightError`
+
+Thrown by `deployFiles` instead of starting a deployment, when `skipIfInFlight` is `true` and the project's latest deployment hasn't reached a terminal stage.
+
+| property | type | description |
+|---|---|---|
+| `deploymentId` | string | ID of the deployment that's still in progress |
+
+```js
+import { DeploymentInFlightError, deployFiles } from "pages-direct-upload";
+
+try {
+  await deployFiles(files, { ...options, skipIfInFlight: true });
+} catch (error) {
+  if (error instanceof DeploymentInFlightError) {
+    console.log("skipping, still deploying", error.deploymentId);
+  } else {
+    throw error;
+  }
+}
+```
+
 ## `buildManifest(files, contentTypes?)`
 
 Does the preparation step of `deployFiles` without any network calls. Returns `{ manifest, assets, headers, redirects }`, where `manifest` maps each path to its hash and `assets` maps each unique hash to its base64 content and content type. Useful for tests, or to preview what a deployment contains.
@@ -127,6 +152,10 @@ Does the preparation step of `deployFiles` without any network calls. Returns `{
 ## `hashAsset(content, extension)`
 
 Returns the 32-character hash Pages uses to identify a file. `content` is a string or `Uint8Array`, and `extension` is the file extension without the dot.
+
+## `hashManifest(manifest)`
+
+Returns a 32-character fingerprint of a manifest (the `manifest` field from `buildManifest`'s result), independent of key order. Compare it to the fingerprint saved after your last successful deploy to skip calling `deployFiles` entirely when no file changed. See [Scheduled deploys without overlap](/npm/pages-direct-upload/examples/#scheduled-deploys-without-overlap).
 
 ## Content types
 
@@ -147,6 +176,7 @@ Cloudflare does not document the Direct Upload endpoints. This package follows t
 | step | endpoint |
 |---|---|
 | Get an upload token | `GET /accounts/{id}/pages/projects/{name}/upload-token` |
+| Check for an in-flight deployment (`skipIfInFlight`) | `GET /accounts/{id}/pages/projects/{name}/deployments?per_page=1` |
 | Find missing assets | `POST /pages/assets/check-missing` |
 | Upload assets | `POST /pages/assets/upload` |
 | Update the asset cache | `POST /pages/assets/upsert-hashes` |

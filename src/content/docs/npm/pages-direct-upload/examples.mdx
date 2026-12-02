@@ -163,6 +163,49 @@ const result = await deployFiles(files, options);
 const live = await waitUntilLive(options, result.id);
 ```
 
+## Scheduled deploys without overlap
+
+A cron-triggered Worker can fire again before the previous deployment finishes. Combine `hashManifest` to skip deploys where nothing changed with `skipIfInFlight` to back off if a deployment from the previous run is still processing.
+
+```js
+import { deployFiles, buildManifest, hashManifest, DeploymentInFlightError } from "pages-direct-upload";
+
+export default {
+  async scheduled(event, env) {
+    const files = await buildSiteFiles(env);
+
+    const prepared = buildManifest(files);
+    const fingerprint = hashManifest(prepared.manifest);
+    const lastFingerprint = await env.KV.get("last-deploy-hash");
+
+    if (fingerprint === lastFingerprint) {
+      console.log("no changes, skipping deploy");
+      return;
+    }
+
+    try {
+      const result = await deployFiles(files, {
+        accountId: env.CF_ACCOUNT_ID,
+        projectName: "my-site",
+        apiToken: env.CF_API_TOKEN,
+        branch: "main",
+        skipIfInFlight: true,
+      });
+      await env.KV.put("last-deploy-hash", fingerprint);
+      console.log("deployed", result.id, result.url);
+    } catch (error) {
+      if (error instanceof DeploymentInFlightError) {
+        console.log("previous run is still deploying, skipping this one", error.deploymentId);
+        return;
+      }
+      throw error;
+    }
+  },
+};
+```
+
+`skipIfInFlight` is a look-then-act check against Cloudflare's own deployment list, not an atomic lock, so it narrows the window where two runs overlap rather than closing it completely. For a hard guarantee, hold a lease in a Durable Object or use a compare-and-set row in D1 around the whole `scheduled` handler.
+
 ## Using a proxy
 
 Browsers cannot call Cloudflare's API directly because it does not send CORS headers. Run a small proxy that forwards to the API and point `baseUrl` at it.

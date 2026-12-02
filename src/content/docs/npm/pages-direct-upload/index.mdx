@@ -22,6 +22,7 @@ It also handles the parts of the flow that are easy to get wrong:
 - Batches uploads and sends them in parallel.
 - Retries transient failures and refreshes the upload token when it expires.
 - Sends `_headers` and `_redirects` the way Pages expects them.
+- Can check whether a deployment is already in progress, for scheduled deploys that might overlap.
 
 ## Install
 
