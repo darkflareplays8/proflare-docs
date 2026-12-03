@@ -23,20 +23,9 @@ npm install edge64
 ## Quick start
 
 ```js
-import { imageUrlToBase64, base64ToBytes, bytesToDataUri, sniffMimeType } from "edge64";
+import { imageUrlToBase64 } from "edge64";
 
 const { mime, base64, dataUri } = await imageUrlToBase64("https://example.com/cat.png");
-
-const bytes = base64ToBytes(dataUri);
-
-const uri = bytesToDataUri(bytes);
 ```
 
-## API
-
-- `sniffMimeType(bytes)` — detect `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/avif` from magic bytes. Returns `null` if unrecognized.
-- `imageUrlToBase64(url, init?)` — fetches a URL and returns `{ mime, base64, dataUri }`.
-- `base64ToBytes(input)` — accepts a raw base64 string or a full data URI, returns `Uint8Array`.
-- `bytesToDataUri(bytes, mimeHint?)` — builds a data URI, sniffing the MIME type if not provided.
-
-Source on [GitHub](https://github.com/darkflareplays8/edge-64).
+See [API](/npm/edge-64/api/) for the full reference and [Examples](/npm/edge-64/examples/) for a Cloudflare Worker walkthrough.
