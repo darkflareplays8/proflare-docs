@@ -17,6 +17,7 @@ export default defineConfig({
             { label: "pages-direct-upload", items: [{ autogenerate: { directory: "npm/pages-direct-upload" } }] },
             { label: "sigv4-lite", items: [{ autogenerate: { directory: "npm/sigv4-lite" } }] },
             { label: "ascii-stream", items: [{ autogenerate: { directory: "npm/ascii-stream" } }] },
+            { label: "edge-64", items: [{ autogenerate: { directory: "npm/edge-64" } }] },
           ],
         },
       ],
